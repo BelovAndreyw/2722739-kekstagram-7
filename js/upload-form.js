@@ -1,3 +1,5 @@
+import {sendPicture} from './api.js';
+import {showSuccessMessage, showErrorMessage} from './message.js';
 import {resetImageEditor} from './image-editor.js';
 
 const MAX_HASHTAGS = 5;
@@ -6,7 +8,7 @@ const HASHTAG_PATTERN = /^#[\p{L}\p{Nd}]{1,19}$/u;
 const uploadForm = document.querySelector('.img-upload__form');
 const fileInput = uploadForm.querySelector('.img-upload__input');
 const uploadOverlay = uploadForm.querySelector('.img-upload__overlay');
-const closeButton = uploadForm.querySelector('.img-upload__cancel');
+const submitButton = uploadForm.querySelector('.img-upload__submit');
 const hashtagInput = uploadForm.querySelector('.text__hashtags');
 const descriptionInput = uploadForm.querySelector('.text__description');
 
@@ -37,10 +39,23 @@ pristine.addValidator(hashtagInput, validateHashtagFormat, 'Хэш-тег дол
 pristine.addValidator(hashtagInput, validateHashtagCount, `Укажите не больше ${MAX_HASHTAGS} хэш-тегов`);
 pristine.addValidator(hashtagInput, validateUniqueHashtags, 'Хэш-теги не должны повторяться');
 
-const closeUploadForm = () => {
+let uploadController = null;
+
+const onUploadFormKeydown = (event) => {
+  if (event.key === 'Escape') {
+    uploadForm.reset();
+  }
+};
+
+const onUploadFormReset = () => {
+  if (uploadController) {
+    uploadController.abort();
+    uploadController = null;
+  }
+  submitButton.disabled = false;
   uploadOverlay.classList.add('hidden');
   document.body.classList.remove('modal-open');
-  uploadForm.reset();
+  document.removeEventListener('keydown', onUploadFormKeydown);
   resetImageEditor();
   pristine.reset();
   // Pristine удаляет сообщения, а ссылки на них в полях нужно очистить отдельно.
@@ -48,13 +63,6 @@ const closeUploadForm = () => {
     input.removeAttribute('aria-invalid');
     input.removeAttribute('aria-describedby');
   });
-};
-
-const onUploadFormKeydown = (event) => {
-  if (event.key === 'Escape') {
-    closeUploadForm();
-    document.removeEventListener('keydown', onUploadFormKeydown);
-  }
 };
 
 const onTextFieldKeydown = (event) => {
@@ -71,19 +79,35 @@ const onFileInputChange = () => {
   }
 };
 
-const onCloseButtonClick = () => {
-  closeUploadForm();
-  document.removeEventListener('keydown', onUploadFormKeydown);
-};
-
 const onUploadFormSubmit = (event) => {
-  if (!pristine.validate()) {
-    event.preventDefault();
+  event.preventDefault();
+  if (submitButton.disabled || !pristine.validate()) {
+    return;
   }
+
+  submitButton.disabled = true;
+  uploadController = new AbortController();
+  const {signal} = uploadController;
+
+  sendPicture(new FormData(uploadForm), signal)
+    .then(() => {
+      if (!signal.aborted) {
+        uploadController = null;
+        uploadForm.reset();
+        showSuccessMessage();
+      }
+    })
+    .catch(() => {
+      if (!signal.aborted) {
+        uploadController = null;
+        submitButton.disabled = false;
+        showErrorMessage();
+      }
+    });
 };
 
 fileInput.addEventListener('change', onFileInputChange);
-closeButton.addEventListener('click', onCloseButtonClick);
+uploadForm.addEventListener('reset', onUploadFormReset);
 hashtagInput.addEventListener('keydown', onTextFieldKeydown);
 descriptionInput.addEventListener('keydown', onTextFieldKeydown);
 uploadForm.addEventListener('submit', onUploadFormSubmit);

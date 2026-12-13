@@ -1,7 +1,13 @@
-import {createDescriptions} from './data.js';
+import {getPictures} from './api.js';
 import {renderPictures} from './pictures.js';
 import './upload-form.js';
 
-const pictures = createDescriptions();
+const loadError = document.querySelector('.pictures-error');
 
-renderPictures(pictures);
+const showLoadError = () => {
+  loadError.classList.remove('hidden');
+};
+
+getPictures()
+  .then(renderPictures)
+  .catch(showLoadError);
