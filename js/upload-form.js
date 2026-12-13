@@ -1,6 +1,6 @@
 import {sendPicture} from './api.js';
-import {showSuccessMessage, showErrorMessage} from './message.js';
-import {resetImageEditor} from './image-editor.js';
+import {showSuccessMessage, showErrorMessage, showFileError} from './message.js';
+import {loadPreview, resetImageEditor} from './image-editor.js';
 
 const MAX_HASHTAGS = 5;
 const HASHTAG_PATTERN = /^#[\p{L}\p{Nd}]{1,19}$/u;
@@ -21,18 +21,15 @@ const pristine = new Pristine(uploadForm, {
   errorTextClass: 'img-upload__field-error',
 }, false);
 
-const getHashtags = (value) => {
-  const text = value.trim();
-  return text ? text.split(/\s+/) : [];
-};
+let hashtags = [];
 
-const validateHashtagFormat = (value) => getHashtags(value).every((hashtag) => HASHTAG_PATTERN.test(hashtag));
+const validateHashtagFormat = () => hashtags.every((hashtag) => HASHTAG_PATTERN.test(hashtag));
 
-const validateHashtagCount = (value) => getHashtags(value).length <= MAX_HASHTAGS;
+const validateHashtagCount = () => hashtags.length <= MAX_HASHTAGS;
 
-const validateUniqueHashtags = (value) => {
-  const hashtags = getHashtags(value.toLowerCase());
-  return new Set(hashtags).size === hashtags.length;
+const validateUniqueHashtags = () => {
+  const lowerCaseHashtags = hashtags.map((hashtag) => hashtag.toLowerCase());
+  return new Set(lowerCaseHashtags).size === hashtags.length;
 };
 
 pristine.addValidator(hashtagInput, validateHashtagFormat, 'Хэш-тег должен начинаться с # и содержать от 1 до 19 букв или цифр после решётки');
@@ -57,6 +54,7 @@ const onUploadFormReset = () => {
   document.body.classList.remove('modal-open');
   document.removeEventListener('keydown', onUploadFormKeydown);
   resetImageEditor();
+  hashtags = [];
   pristine.reset();
   // Pristine удаляет сообщения, а ссылки на них в полях нужно очистить отдельно.
   [fileInput, hashtagInput, descriptionInput].forEach((input) => {
@@ -71,17 +69,42 @@ const onTextFieldKeydown = (event) => {
   }
 };
 
+const openUploadForm = () => {
+  uploadOverlay.classList.remove('hidden');
+  document.body.classList.add('modal-open');
+  document.addEventListener('keydown', onUploadFormKeydown);
+};
+
 const onFileInputChange = () => {
-  if (fileInput.files.length > 0) {
-    uploadOverlay.classList.remove('hidden');
-    document.body.classList.add('modal-open');
-    document.addEventListener('keydown', onUploadFormKeydown);
+  const file = fileInput.files[0];
+  if (!file) {
+    uploadForm.reset();
+    return;
   }
+
+  loadPreview(file)
+    .then(() => {
+      if (file === fileInput.files[0]) {
+        openUploadForm();
+      }
+    })
+    .catch(() => {
+      if (file === fileInput.files[0]) {
+        uploadForm.reset();
+        showFileError();
+      }
+    });
 };
 
 const onUploadFormSubmit = (event) => {
   event.preventDefault();
-  if (submitButton.disabled || !pristine.validate()) {
+  if (submitButton.disabled) {
+    return;
+  }
+
+  const text = hashtagInput.value.trim();
+  hashtags = text ? text.split(/\s+/) : [];
+  if (!pristine.validate()) {
     return;
   }
 

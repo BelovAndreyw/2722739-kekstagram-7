@@ -1,4 +1,5 @@
 const COMMENTS_PER_PAGE = 5;
+const AVATAR_SIZE = 35;
 
 const bigPicture = document.querySelector('.big-picture');
 const bigPictureImage = bigPicture.querySelector('.big-picture__img img');
@@ -23,8 +24,8 @@ const createCommentElement = ({avatar, name, message}) => {
   avatarElement.classList.add('social__picture');
   avatarElement.src = avatar;
   avatarElement.alt = name;
-  avatarElement.width = 35;
-  avatarElement.height = 35;
+  avatarElement.width = AVATAR_SIZE;
+  avatarElement.height = AVATAR_SIZE;
   textElement.classList.add('social__text');
   textElement.textContent = message;
 

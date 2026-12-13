@@ -1,9 +1,13 @@
 const successTemplate = document.querySelector('#success').content.querySelector('.success');
 const errorTemplate = document.querySelector('#error').content.querySelector('.error');
 
-const showMessage = (template) => {
+const showMessage = (template, title, buttonText) => {
   const message = template.cloneNode(true);
   const button = message.querySelector('button');
+  if (title) {
+    message.querySelector('h2').textContent = title;
+    button.textContent = buttonText;
+  }
   const previousFocus = document.activeElement;
   const controller = new AbortController();
 
@@ -34,5 +38,6 @@ const showMessage = (template) => {
 
 const showSuccessMessage = () => showMessage(successTemplate);
 const showErrorMessage = () => showMessage(errorTemplate);
+const showFileError = () => showMessage(errorTemplate, 'Не удалось открыть изображение. Выберите другой файл.', 'Закрыть');
 
-export {showSuccessMessage, showErrorMessage};
+export {showSuccessMessage, showErrorMessage, showFileError};
