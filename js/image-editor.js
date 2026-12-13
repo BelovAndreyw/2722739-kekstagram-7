@@ -10,6 +10,8 @@ const EFFECTS = {
 };
 
 const preview = document.querySelector('.img-upload__preview img');
+const defaultPreview = preview.src;
+const effectPreviews = document.querySelectorAll('.effects__preview');
 const smallerButton = document.querySelector('.scale__control--smaller');
 const biggerButton = document.querySelector('.scale__control--bigger');
 const scaleInput = document.querySelector('.scale__control--value');
@@ -20,6 +22,22 @@ const slider = effectLevel.querySelector('.effect-level__slider');
 
 let currentScale = MAX_SCALE;
 let currentEffect = null;
+
+const setPreview = (url) => {
+  if (preview.src !== defaultPreview) {
+    URL.revokeObjectURL(preview.src);
+  }
+  preview.src = url;
+  const background = url === defaultPreview ? '' : `url("${url}")`;
+  effectPreviews.forEach((image) => {
+    image.style.backgroundImage = background;
+  });
+};
+
+const loadPreview = (file) => {
+  setPreview(URL.createObjectURL(file));
+  return preview.decode();
+};
 
 const setScale = (scale) => {
   currentScale = scale;
@@ -71,6 +89,7 @@ const onEffectChange = (event) => {
 };
 
 const resetImageEditor = () => {
+  setPreview(defaultPreview);
   setScale(MAX_SCALE);
   resetEffect();
 };
@@ -87,4 +106,4 @@ effectsList.addEventListener('change', onEffectChange);
 smallerButton.addEventListener('click', onSmallerButtonClick);
 biggerButton.addEventListener('click', onBiggerButtonClick);
 
-export {resetImageEditor};
+export {loadPreview, resetImageEditor};

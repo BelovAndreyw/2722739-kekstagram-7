@@ -636,7 +636,7 @@ main {
   background-image: url("../img/upload-default-image.jpg");
   background-repeat: no-repeat;
   background-position: center;
-  background-size: 100% auto;
+  background-size: cover;
 
   border: solid 5px transparent;
   border-radius: 5px;
